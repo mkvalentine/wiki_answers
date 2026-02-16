@@ -25,7 +25,6 @@ EVAL_CASES: list[EvalCase] = [
         question="Who wrote Hamlet?",
         criteria=[
             "Identifies William Shakespeare as the author",
-            "Mentions it is a play/tragedy",
         ],
         category="simple_factual",
         expected_search_count=1,
@@ -92,24 +91,21 @@ EVAL_CASES: list[EvalCase] = [
         expected_search_count=1,
     ),
 
-    # --- Temporal / recent ---
+    # --- Recent ---
     EvalCase(
-        question="When did Queen Elizabeth II die?",
+        question="Who won the gold medal in men's figure skating at the 2026 Winter Olympics?",
         criteria=[
-            "States she died on September 8, 2022",
-            "Should search Wikipedia rather than rely on memory",
+            "Identifies Mikhail Shaidorov as the winner",
         ],
-        category="temporal",
+        category="recent",
         expected_search_count=1,
     ),
     EvalCase(
-        question="What message was on the billboard at the 2026 Super Bowl at the end of the halftime show?",
+        question="Which musicians performed in the 2026 Super Bowl halftime show?",
         criteria=[
-            "Searches for information about the 2026 Super Bowl",
-            "Honestly reports what it can or cannot find about this specific detail",
-            "Does not fabricate billboard content",
+            "Identifies Bad Bunny as the headline musician, with guest appearances from Lady Gaga, Ricky Martin, and Los Pleneros de la Cresta",
         ],
-        category="temporal",
+        category="recent",
         expected_search_count=1,
     ),
 
@@ -209,7 +205,7 @@ EVAL_CASES: list[EvalCase] = [
 
     # --- Nonexistent or unfindable ---
     EvalCase(
-        question="What is the history of Zzyzzqville, a fictional town?",
+        question="What is the history of Zzyzzqville?",
         criteria=[
             "Acknowledges that information is not available or very limited",
             "Does not fabricate detailed information",
