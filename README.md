@@ -78,7 +78,7 @@ EVAL_MAX_WORKERS=2 python -m evals.run_evals
 ```
 
 ```bash
-EVAL_MAX_WORKERS=4 EVAL_CASE_DELAY=15 python -m evals.run_evals
+EVAL_MAX_WORKERS=4 EVAL_CASE_DELAY=5 python -m evals.run_evals
 ```
 
 | Variable | Default | Description |

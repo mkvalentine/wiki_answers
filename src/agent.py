@@ -21,7 +21,7 @@ Guidelines:
 - Synthesize information from multiple searches into a coherent answer
 - Cite which Wikipedia articles your information came from
 - If Wikipedia doesn't have relevant results, say so honestly
-- Be concise but thorough"""
+- Be concise but thorough in a neutral, reporting tone ("According to Wikipedia," not "Based on the articles I found")"""
 
 TOOL = {
     "name": "search_wikipedia",
