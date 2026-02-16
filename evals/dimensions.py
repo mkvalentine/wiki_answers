@@ -4,6 +4,8 @@ Each dimension is scored 1-5. LLM-judge dimensions use a separate Claude call.
 Heuristic dimensions inspect the response data directly.
 """
 
+from __future__ import annotations
+
 import os
 import re
 
