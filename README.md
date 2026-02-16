@@ -32,7 +32,7 @@ python -m src.cli "Who wrote Hamlet?"
 | Command | What it does |
 |---------|-------------|
 | `python -m src.cli "Who invented the quantum computer?"` | Ask a single question |
-| `python -m src.cli --demo` | Run 4 demo queries (simple, multi-search, multi-hop, no-search) |
+| `python -m src.cli --demo` | Run 3 demo queries (simple, multi-search, multi-hop) |
 | `python -m evals.run_evals` | Run the full 24-case eval suite |
 | `EVAL_MAX_WORKERS=2 python -m evals.run_evals` | Run evals with parallel workers and stagger delay (see below) |
 | `pytest tests/` | Run unit tests |

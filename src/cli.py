@@ -12,7 +12,6 @@ DEMO_QUESTIONS = [
     "What is the capital of France?",
     "Compare the populations of Tokyo and New York City.",
     "Who directed the film that won Best Picture at the 2020 Oscars?",
-    "What is 2 + 2?",
 ]
 
 
