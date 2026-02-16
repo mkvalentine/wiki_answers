@@ -31,10 +31,10 @@ python -m src.cli "Who wrote Hamlet?"
 
 | Command | What it does |
 |---------|-------------|
-| `python -m src.cli "question"` | Ask a single question |
+| `python -m src.cli "Who invented the quantum computer?"` | Ask a single question |
 | `python -m src.cli --demo` | Run 4 demo queries (simple, multi-search, multi-hop, no-search) |
 | `python -m evals.run_evals` | Run the full 24-case eval suite |
-| `EVAL_MAX_WORKERS=4 python -m evals.run_evals` | Run evals with parallel workers (default: 1) |
+| `EVAL_MAX_WORKERS=2 python -m evals.run_evals` | Run evals with parallel workers and stagger delay (see below) |
 | `pytest tests/` | Run unit tests |
 
 ## How It Works
@@ -71,6 +71,21 @@ tests/
 
 Run evals with `python -m evals.run_evals`. Outputs a per-case breakdown, dimension averages, category averages, and saves detailed results to `evals/results.json`.
 
+To speed up evals with parallel workers, set `EVAL_MAX_WORKERS` and `EVAL_CASE_DELAY` (seconds between starting each case, to avoid rate limits):
+
+```bash
+EVAL_MAX_WORKERS=2 python -m evals.run_evals
+```
+
+```bash
+EVAL_MAX_WORKERS=4 EVAL_CASE_DELAY=15 python -m evals.run_evals
+```
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `EVAL_MAX_WORKERS` | `1` | Number of concurrent eval workers |
+| `EVAL_CASE_DELAY` | `0` (1 worker) or `10` (2+ workers) | Seconds between submitting each case (set to `0` to disable) |
+
 ### Scoring dimensions (1–5 scale)
 
 | Dimension | Method | What it measures |
@@ -89,13 +104,13 @@ The hallucination scorer uses two distinct prompts depending on whether the case
 
 | Category | Cases | What it tests |
 |----------|------:|---------------|
-| simple_factual | 2 | Single-fact lookups (capital of France, author of Hamlet) |
-| multi_entity | 4 | Compare or synthesize across two topics (Tokyo vs NYC, Python vs Rust) |
-| multi_hop | 2 | Chained reasoning (Best Picture → director) |
-| temporal | 2 | Time-sensitive facts (Queen Elizabeth II, 2026 Super Bowl) |
-| no_search | 4 | Answerable without Wikipedia (math, advice, logic, opinion) |
-| command_not_question | 4 | Tasks, not lookups (haiku, translate, sort, greetings) |
-| ambiguous | 2 | Multiple meanings (Mercury, Jaguar) |
+| simple_factual | 2 | Single-fact lookups |
+| multi_entity | 4 | Compare or synthesize across two topics |
+| multi_hop | 2 | Chained reasoning |
+| temporal | 2 | Time-sensitive facts |
+| no_search | 4 | Questions but no wikipedia search is needed (math, advice, logic, opinion) |
+| command_not_question | 4 | Tasks, not questions & no wikipedia search is needed |
+| ambiguous | 2 | Multiple meanings |
 | nonexistent_or_unfindable | 4 | Fake or future people/events/places — should not hallucinate |
 
 Each case specifies a question, grading criteria, category, and optionally an expected search count.

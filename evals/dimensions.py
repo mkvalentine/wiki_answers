@@ -41,9 +41,10 @@ def score_accuracy(question: str, answer: str, criteria: list[str]) -> int:
     prompt = (
         f"Question: {question}\n\n"
         f"Answer: {answer}\n\n"
-        f"Expected criteria the answer should satisfy:\n{criteria_text}\n\n"
+        f"Expected criteria (treat these as ground truth):\n{criteria_text}\n\n"
         f"Score the ACCURACY of this answer from 1-5. "
-        f"Are the stated facts correct and consistent with the criteria?"
+        f"Does the answer state facts that are consistent with the criteria above? "
+        f"Use the criteria as your source of truth, not your own knowledge."
     )
     return _llm_judge(prompt)
 

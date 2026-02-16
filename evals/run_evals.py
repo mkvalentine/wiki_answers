@@ -7,12 +7,14 @@ import concurrent.futures
 import json
 import sys
 import os
+import time
 
 from dotenv import load_dotenv
 
 load_dotenv()
 
 MAX_WORKERS = int(os.getenv("EVAL_MAX_WORKERS", "1"))
+CASE_DELAY = float(os.getenv("EVAL_CASE_DELAY", "0" if MAX_WORKERS <= 1 else "10"))
 
 from src.agent import ask
 from evals.cases import EVAL_CASES
@@ -60,14 +62,17 @@ def evaluate_single_case(case, case_index: int) -> dict:
 
 def run_evals() -> None:
     total_cases = len(EVAL_CASES)
-    print(f"Running {total_cases} eval cases with {MAX_WORKERS} workers...\n")
+    delay_info = f", {CASE_DELAY}s delay" if CASE_DELAY > 0 else ""
+    print(f"Running {total_cases} eval cases with {MAX_WORKERS} workers{delay_info}...\n")
 
-    # Run all cases in parallel
+    # Run all cases in parallel, staggering submissions to avoid rate limits
     with concurrent.futures.ThreadPoolExecutor(max_workers=MAX_WORKERS) as executor:
-        futures = {
-            executor.submit(evaluate_single_case, case, i): i
-            for i, case in enumerate(EVAL_CASES, 1)
-        }
+        futures = {}
+        for i, case in enumerate(EVAL_CASES, 1):
+            futures[executor.submit(evaluate_single_case, case, i)] = i
+            print(f"  Submitted [{i}/{total_cases}] {case.question[:60]}...")
+            if i < total_cases and CASE_DELAY > 0:
+                time.sleep(CASE_DELAY)
 
         raw_results = []
         for future in concurrent.futures.as_completed(futures):
