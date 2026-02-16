@@ -10,7 +10,7 @@
 
 ### Prerequisites
 
-- Python 3.10+
+- Python 3.9+
 - An [Anthropic API key](https://console.anthropic.com/)
 
 ### Setup
