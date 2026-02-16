@@ -3,3 +3,4 @@ __pycache__/
 .env
 evals/results.json
 .pytest_cache/
+venv/
