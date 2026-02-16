@@ -2,7 +2,7 @@
 
 ## What This Is
 
-Question-answering system using Claude + Wikipedia. Prompt engineering take-home assignment.
+Question-answering system using Claude + Wikipedia.
 
 ## Commands
 
