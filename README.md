@@ -77,6 +77,7 @@ To speed up evals with parallel workers, set `EVAL_MAX_WORKERS` and `EVAL_CASE_D
 EVAL_MAX_WORKERS=2 python -m evals.run_evals
 ```
 
+If you have higher rate limits, you can increase the workers/decrease the delay:
 ```bash
 EVAL_MAX_WORKERS=4 EVAL_CASE_DELAY=5 python -m evals.run_evals
 ```
