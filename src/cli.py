@@ -25,8 +25,17 @@ def print_response(question: str, response) -> None:
     if response.searches:
         print(f"--- Searches ({len(response.searches)}) ---")
         for s in response.searches:
-            preview = s["result"][:80].replace("\n", " ")
-            print(f"  • \"{s['query']}\" → {preview}...")
+            lines = s["result"].split("\n")
+            sources = [
+                f"{t}: {u}"
+                for t, u in zip(
+                    [l.removeprefix("## ") for l in lines if l.startswith("## ")],
+                    [l.removeprefix("URL: ") for l in lines if l.startswith("URL: ")],
+                )
+            ]
+            print(f"  • \"{s['query']}\"")
+            for src in sources:
+                print(f"    → {src}")
     else:
         print("--- No searches performed ---")
     print()

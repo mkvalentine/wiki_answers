@@ -56,7 +56,8 @@ def search_wikipedia(query: str) -> str:
             title = page.get("title", "Unknown")
             extract = page.get("extract", "").strip()
             if extract:
-                output.append(f"## {title}\n{extract}")
+                url = "https://en.wikipedia.org/wiki/" + urllib.parse.quote(title.replace(" ", "_"))
+                output.append(f"## {title}\nURL: {url}\n{extract}")
 
         if not output:
             return "No results found."
