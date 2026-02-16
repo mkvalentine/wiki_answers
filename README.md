@@ -108,7 +108,7 @@ The hallucination scorer uses two distinct prompts depending on whether the case
 | simple_factual | 2 | Single-fact lookups |
 | multi_entity | 4 | Compare or synthesize across two topics |
 | multi_hop | 2 | Chained reasoning |
-| temporal | 2 | Time-sensitive facts |
+| recent | 2 | Recent events |
 | no_search | 4 | Questions but no wikipedia search is needed (math, advice, logic, opinion) |
 | command_not_question | 4 | Tasks, not questions & no wikipedia search is needed |
 | ambiguous | 2 | Multiple meanings |
