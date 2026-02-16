@@ -12,10 +12,11 @@ load_dotenv()
 
 MODEL = os.getenv("ANTHROPIC_MODEL", "claude-sonnet-4-20250514")
 
-SYSTEM_PROMPT = """You answer questions using Wikipedia as your knowledge source.
+SYSTEM_PROMPT = """You answer questions using Wikipedia as your primary knowledge source.
 
 Guidelines:
-- Search Wikipedia for factual claims rather than relying on memory
+- Search Wikipedia for real-world factual claims rather than relying on memory
+- For questions you can answer through reasoning alone — math, logic, translations, creative tasks, advice — just answer directly
 - For comparison or multi-topic questions, search for each topic separately
 - Synthesize information from multiple searches into a coherent answer
 - Cite which Wikipedia articles your information came from

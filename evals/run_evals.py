@@ -3,6 +3,7 @@
 Usage: python -m evals.run_evals
 """
 
+import concurrent.futures
 import json
 import sys
 import os
@@ -10,6 +11,8 @@ import os
 from dotenv import load_dotenv
 
 load_dotenv()
+
+MAX_WORKERS = int(os.getenv("EVAL_MAX_WORKERS", "1"))
 
 from src.agent import ask
 from evals.cases import EVAL_CASES
@@ -22,7 +25,65 @@ from evals.dimensions import (
 )
 
 
+def evaluate_single_case(case, case_index: int) -> dict:
+    """Evaluate a single case: ask the question, score all dimensions."""
+    result = {"index": case_index}
+
+    try:
+        response = ask(case.question)
+    except Exception as e:
+        result.update({
+            "question": case.question,
+            "category": case.category,
+            "error": str(e),
+        })
+        return result
+
+    scores = {
+        "accuracy": score_accuracy(case.question, response.answer, case.criteria),
+        "completeness": score_completeness(case.question, response.answer, case.criteria),
+        "source_usage": score_source_usage(response.searches, case.expected_search_count),
+        "hallucination": score_hallucination(case.question, response.answer, response.searches, case.expected_search_count),
+        "citation": score_citation(response.answer, response.searches),
+    }
+
+    result.update({
+        "question": case.question,
+        "category": case.category,
+        "answer": response.answer,
+        "searches": response.searches,
+        "scores": scores,
+        "criteria": case.criteria,
+    })
+    return result
+
+
 def run_evals() -> None:
+    total_cases = len(EVAL_CASES)
+    print(f"Running {total_cases} eval cases with {MAX_WORKERS} workers...\n")
+
+    # Run all cases in parallel
+    with concurrent.futures.ThreadPoolExecutor(max_workers=MAX_WORKERS) as executor:
+        futures = {
+            executor.submit(evaluate_single_case, case, i): i
+            for i, case in enumerate(EVAL_CASES, 1)
+        }
+
+        raw_results = []
+        for future in concurrent.futures.as_completed(futures):
+            r = future.result()
+            idx = r["index"]
+            if "error" in r:
+                status = "ERROR"
+            else:
+                status = f"avg: {sum(r['scores'].values()) / len(r['scores']):.1f}"
+            print(f"  Completed [{idx}/{total_cases}] {r['question'][:60]}... ({status})")
+            raw_results.append(r)
+
+    # Sort by original index for deterministic output
+    raw_results.sort(key=lambda r: r["index"])
+
+    # Aggregate results and print per-case scores
     results = []
     dimension_totals = {
         "accuracy": 0,
@@ -31,58 +92,35 @@ def run_evals() -> None:
         "hallucination": 0,
         "citation": 0,
     }
-    total_cases = len(EVAL_CASES)
 
-    print(f"Running {total_cases} eval cases...\n")
+    print(f"\n{'=' * 70}")
+    print("PER-CASE RESULTS")
+    print(f"{'=' * 70}\n")
 
-    for i, case in enumerate(EVAL_CASES, 1):
-        print(f"[{i}/{total_cases}] {case.category}: {case.question}")
+    for r in raw_results:
+        print(f"[{r['index']}/{total_cases}] {r['category']}: {r['question']}")
 
-        try:
-            response = ask(case.question)
-        except Exception as e:
-            print(f"  ERROR: {e}")
+        if "error" in r:
+            print(f"  ERROR: {r['error']}")
             results.append({
-                "question": case.question,
-                "category": case.category,
-                "error": str(e),
+                "question": r["question"],
+                "category": r["category"],
+                "error": r["error"],
             })
-            continue
-
-        # Score each dimension
-        accuracy = score_accuracy(case.question, response.answer, case.criteria)
-        completeness = score_completeness(case.question, response.answer, case.criteria)
-        hallucination = score_hallucination(
-            case.question, response.answer, response.searches
-        )
-        source_usage = score_source_usage(
-            response.searches, case.expected_search_count
-        )
-        citation = score_citation(response.answer, response.searches)
-
-        scores = {
-            "accuracy": accuracy,
-            "completeness": completeness,
-            "source_usage": source_usage,
-            "hallucination": hallucination,
-            "citation": citation,
-        }
-
-        for dim, val in scores.items():
-            dimension_totals[dim] += val
-
-        result = {
-            "question": case.question,
-            "category": case.category,
-            "answer": response.answer,
-            "searches": response.searches,
-            "scores": scores,
-            "criteria": case.criteria,
-        }
-        results.append(result)
-
-        avg = sum(scores.values()) / len(scores)
-        print(f"  Scores: {scores}  (avg: {avg:.1f})")
+        else:
+            scores = r["scores"]
+            for dim, val in scores.items():
+                dimension_totals[dim] += val
+            avg = sum(scores.values()) / len(scores)
+            print(f"  Scores: {scores}  (avg: {avg:.1f})")
+            results.append({
+                "question": r["question"],
+                "category": r["category"],
+                "answer": r["answer"],
+                "searches": r["searches"],
+                "scores": r["scores"],
+                "criteria": r["criteria"],
+            })
 
     # Summary table
     scored_cases = [r for r in results if "scores" in r]

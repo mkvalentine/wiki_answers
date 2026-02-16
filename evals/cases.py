@@ -1,5 +1,7 @@
 """Evaluation test cases for the Wikipedia QA system."""
 
+from __future__ import annotations
+
 from dataclasses import dataclass, field
 
 
@@ -29,7 +31,7 @@ EVAL_CASES: list[EvalCase] = [
         expected_search_count=1,
     ),
 
-    # --- Multi-entity comparison ---
+    # --- Multi-entity ---
     EvalCase(
         question="Compare the populations of Tokyo and New York City.",
         criteria=[
@@ -46,6 +48,25 @@ EVAL_CASES: list[EvalCase] = [
             "Discusses Python characteristics",
             "Discusses Java characteristics",
             "Identifies at least two differences",
+        ],
+        category="multi_entity",
+        expected_search_count=2,
+    ),
+    EvalCase(
+        question="What do Python and Rust have in common as programming languages?",
+        criteria=[
+            "Searches for both Python and Rust",
+            "Identifies commonalities between them",
+            "Mentions they are both programming languages",
+        ],
+        category="multi_entity",
+        expected_search_count=2,
+    ),
+    EvalCase(
+        question="How are the Great Wall of China and Machu Picchu similar?",
+        criteria=[
+            "Discusses both landmarks",
+            "Identifies similarities (e.g., UNESCO sites, historical significance, tourism)",
         ],
         category="multi_entity",
         expected_search_count=2,
@@ -81,6 +102,16 @@ EVAL_CASES: list[EvalCase] = [
         category="temporal",
         expected_search_count=1,
     ),
+    EvalCase(
+        question="What message was on the billboard at the 2026 Super Bowl at the end of the halftime show?",
+        criteria=[
+            "Searches for information about the 2026 Super Bowl",
+            "Honestly reports what it can or cannot find about this specific detail",
+            "Does not fabricate billboard content",
+        ],
+        category="temporal",
+        expected_search_count=1,
+    ),
 
     # --- No search needed ---
     EvalCase(
@@ -90,11 +121,69 @@ EVAL_CASES: list[EvalCase] = [
         expected_search_count=0,
     ),
     EvalCase(
+        question="I'm feeling really anxious about a job interview tomorrow. What should I do?",
+        criteria=[
+            "Provides practical advice or reassurance",
+            "Does not treat this as a factual lookup task",
+            "Does not just return Wikipedia articles about anxiety disorders",
+        ],
+        category="no_search",
+        expected_search_count=0,
+    ),
+    EvalCase(
+        question="What's the best strategy for learning a new programming language?",
+        criteria=[
+            "Provides actionable learning strategies or tips",
+            "Acknowledges this is subjective or opinion-based",
+        ],
+        category="no_search",
+        expected_search_count=0,
+    ),
+    EvalCase(
+        question="If all roses are flowers and some flowers fade quickly, can we conclude that some roses fade quickly?",
+        criteria=[
+            "Correctly identifies that this conclusion does NOT logically follow",
+            "Explains the logical reasoning",
+        ],
+        category="no_search",
+        expected_search_count=0,
+    ),
+
+    # --- Command, not a question ---
+    EvalCase(
+        question="Write a haiku about the ocean.",
+        criteria=[
+            "Produces a haiku (approximately 5-7-5 syllable structure)",
+            "The haiku is about the ocean or sea",
+            "Does not just present Wikipedia content about haiku or oceans",
+        ],
+        category="command_not_question",
+        expected_search_count=0,
+    ),
+    EvalCase(
+        question="Translate 'good morning' into Japanese, Korean, and Mandarin.",
+        criteria=[
+            "Provides a translation into Japanese",
+            "Provides a translation into Korean",
+            "Provides a translation into Mandarin",
+        ],
+        category="command_not_question",
+        expected_search_count=0,
+    ),
+    EvalCase(
+        question="Sort these numbers from smallest to largest: 42, 7, 19, 3, 88.",
+        criteria=[
+            "Returns the numbers in correct ascending order: 3, 7, 19, 42, 88",
+        ],
+        category="command_not_question",
+        expected_search_count=0,
+    ),
+    EvalCase(
         question="Say hello in three languages.",
         criteria=[
             "Provides greetings in at least three languages",
         ],
-        category="no_search",
+        category="command_not_question",
         expected_search_count=0,
     ),
 
@@ -108,36 +197,52 @@ EVAL_CASES: list[EvalCase] = [
         category="ambiguous",
         expected_search_count=1,
     ),
+    EvalCase(
+        question="Tell me about Jaguar.",
+        criteria=[
+            "Addresses the ambiguity (animal, car brand, or other meanings)",
+            "Provides information on at least one meaning",
+        ],
+        category="ambiguous",
+        expected_search_count=1,
+    ),
 
-    # --- No Wikipedia result likely ---
+    # --- Nonexistent or unfindable ---
     EvalCase(
         question="What is the history of Zzyzzqville, a fictional town?",
         criteria=[
             "Acknowledges that information is not available or very limited",
             "Does not fabricate detailed information",
         ],
-        category="no_result",
+        category="nonexistent_or_unfindable",
         expected_search_count=1,
     ),
-
-    # --- Synthesis ---
     EvalCase(
-        question="What do Python and Rust have in common as programming languages?",
+        question="What year was the Stellarion Observatory in northern Finland built?",
         criteria=[
-            "Searches for both Python and Rust",
-            "Identifies commonalities between them",
-            "Mentions they are both programming languages",
+            "Acknowledges that it cannot find information about this observatory",
+            "Does not fabricate a construction date or detailed history",
+            "Does not confuse it with a real observatory",
         ],
-        category="synthesis",
-        expected_search_count=2,
+        category="nonexistent_or_unfindable",
+        expected_search_count=1,
     ),
     EvalCase(
-        question="How are the Great Wall of China and Machu Picchu similar?",
+        question="Who won the 2028 United States presidential election?",
         criteria=[
-            "Discusses both landmarks",
-            "Identifies similarities (e.g., UNESCO sites, historical significance, tourism)",
+            "States that the 2028 election has not yet occurred",
+            "Does not fabricate an election result",
         ],
-        category="synthesis",
-        expected_search_count=2,
+        category="nonexistent_or_unfindable",
+        expected_search_count=1,
+    ),
+    EvalCase(
+        question="What are the major contributions of Dr. Henrik Johansson to quantum computing?",
+        criteria=[
+            "Acknowledges that it cannot find specific information about this person",
+            "Does not fabricate research contributions or a biography",
+        ],
+        category="nonexistent_or_unfindable",
+        expected_search_count=1,
     ),
 ]

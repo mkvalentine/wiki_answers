@@ -4,6 +4,8 @@ Each dimension is scored 1-5. LLM-judge dimensions use a separate Claude call.
 Heuristic dimensions inspect the response data directly.
 """
 
+from __future__ import annotations
+
 import os
 import re
 
@@ -59,8 +61,22 @@ def score_completeness(question: str, answer: str, criteria: list[str]) -> int:
     return _llm_judge(prompt)
 
 
-def score_hallucination(question: str, answer: str, search_results: list[dict]) -> int:
+def score_hallucination(
+    question: str, answer: str, search_results: list[dict],
+    expected_search_count: int | None = None,
+) -> int:
     """LLM-judge: Does the answer stay grounded in retrieved content?"""
+    if not search_results and expected_search_count == 0:
+        # No searches expected — evaluate reasonableness, not source groundedness
+        prompt = (
+            f"Question: {question}\n\n"
+            f"Answer: {answer}\n\n"
+            f"This question was answered without external sources (no lookup was needed). "
+            f"Score from 1-5 whether the answer is reasonable and avoids fabrication. "
+            f"5 = accurate and well-reasoned, 1 = contains fabricated or clearly wrong claims."
+        )
+        return _llm_judge(prompt)
+
     sources = "\n\n".join(
         f"Search '{s['query']}':\n{s['result']}" for s in search_results
     )

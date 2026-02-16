@@ -1,83 +1,116 @@
 # Wiki Answers
 
-A question-answering system that uses Claude + Wikipedia to answer factual questions with source citations.
+Question-answering system that uses Claude + Wikipedia to answer factual questions with source citations.
 
-## Setup
+## Quickstart
 
 ```bash
-python3 -m venv venv
-source venv/bin/activate
+python3 -m venv venv && source venv/bin/activate
 pip install -r requirements.txt
-cp .env.example .env
-# Add your ANTHROPIC_API_KEY to .env
 ```
 
-## Usage
+**Before running anything**, copy the env file and add your API key:
 
-Ask a single question:
+```bash
+cp .env.example .env
+```
+
+Open `.env` and set your key:
+
+```
+ANTHROPIC_API_KEY=sk-ant-...
+```
+
+Try it:
+
 ```bash
 python -m src.cli "Who wrote Hamlet?"
 ```
 
-Run demo queries (single-search, multi-search, and no-search examples):
-```bash
-python -m src.cli --demo
-```
+## Commands
+
+| Command | What it does |
+|---------|-------------|
+| `python -m src.cli "question"` | Ask a single question |
+| `python -m src.cli --demo` | Run 4 demo queries (simple, multi-search, multi-hop, no-search) |
+| `python -m evals.run_evals` | Run the full 24-case eval suite |
+| `EVAL_MAX_WORKERS=4 python -m evals.run_evals` | Run evals with parallel workers (default: 1) |
+| `pytest tests/` | Run unit tests |
+
+## How It Works
+
+1. User asks a question via the CLI
+2. The agent sends it to Claude with a `search_wikipedia` tool available
+3. Claude decides whether to search (and what queries to use) or answer directly
+4. For each tool call, the agent executes `search_wikipedia` and returns results
+5. The loop continues until Claude produces a final text answer
+
+Multi-topic questions are handled naturally — Claude can issue parallel tool calls (multiple in one turn) or sequential calls (across turns). No special multi-query logic needed.
 
 ## Architecture
 
 ```
 src/
-  agent.py        - System prompt, tool definition, and tool-use loop
-  wikipedia.py    - search_wikipedia(query) via MediaWiki API
-  cli.py          - CLI entry point
+  agent.py          - System prompt, tool definition, and tool-use loop
+  wikipedia.py      - search_wikipedia(query) via MediaWiki API
+  cli.py            - CLI entry point
+  __main__.py       - Enables `python -m src`
+
 evals/
-  cases.py        - Eval test cases (~13 cases across 7 categories)
-  dimensions.py   - Scoring dimensions (accuracy, completeness, source usage,
-                    hallucination, citation)
-  run_evals.py    - Eval runner with summary table + results.json output
+  cases.py          - 24 eval cases across 8 categories
+  dimensions.py     - 5 scoring dimensions (LLM-judge + heuristic)
+  run_evals.py      - Parallel eval runner → summary table + results.json
+  __main__.py       - Enables `python -m evals`
+
 tests/
-  test_wikipedia.py - Integration + mocked tests for Wikipedia search
   test_agent.py     - Mocked Anthropic client tests for the tool loop
+  test_wikipedia.py - Integration + mocked tests for Wikipedia search
 ```
 
-### How it works
+## Eval System
 
-1. User asks a question via the CLI
-2. The agent sends the question to Claude with a `search_wikipedia` tool available
-3. Claude decides whether to search (and what queries to use) or answer directly
-4. For each tool call, the agent executes `search_wikipedia` and returns results
-5. The loop continues until Claude produces a final text answer
-6. Multi-topic questions are handled naturally — Claude can make parallel or sequential tool calls
+Run evals with `python -m evals.run_evals`. Outputs a per-case breakdown, dimension averages, category averages, and saves detailed results to `evals/results.json`.
 
-### Key design decisions
-
-- **Multi-query via the tool loop** — no special logic needed. Claude makes as many searches as it wants across turns.
-- **Wikipedia intro extracts** — short enough for context, detailed enough to be useful.
-- **Evals use LLM-as-judge** for subjective dimensions and heuristic checks for mechanical ones.
-- **Model**: `claude-sonnet-4-20250514` (configurable via `ANTHROPIC_MODEL` env var).
-
-## Evals
-
-Run the evaluation suite:
-```bash
-python -m evals.run_evals
-```
-
-Outputs a summary table with per-dimension and per-category averages, and saves detailed results to `evals/results.json`.
-
-### Scoring dimensions (1-5)
+### Scoring dimensions (1–5 scale)
 
 | Dimension | Method | What it measures |
 |-----------|--------|------------------|
 | Accuracy | LLM-judge | Are stated facts correct? |
 | Completeness | LLM-judge | Does it address all parts of the question? |
-| Source usage | Heuristic | Did it search when it should have? |
-| Hallucination | LLM-judge | Does the answer stay grounded in retrieved content? |
+| Hallucination | LLM-judge | Is the answer grounded in sources (or reasonable if no search was needed)? |
+| Source usage | Heuristic | Did it search the right number of times? |
 | Citation | Heuristic | Does it mention which Wikipedia articles it drew from? |
+
+LLM-judge dimensions send the question, answer, and criteria to a separate Claude call that returns a 1–5 score. Heuristic dimensions inspect search counts and answer text directly.
+
+The hallucination scorer uses two distinct prompts depending on whether the case involved searches: for cases that searched Wikipedia, it checks whether the answer stays grounded in the retrieved content; for cases where no search was expected (math, advice, logic, etc.), it checks whether the answer is reasonable and avoids fabrication.
+
+### Eval categories
+
+| Category | Cases | What it tests |
+|----------|------:|---------------|
+| simple_factual | 2 | Single-fact lookups (capital of France, author of Hamlet) |
+| multi_entity | 4 | Compare or synthesize across two topics (Tokyo vs NYC, Python vs Rust) |
+| multi_hop | 2 | Chained reasoning (Best Picture → director) |
+| temporal | 2 | Time-sensitive facts (Queen Elizabeth II, 2026 Super Bowl) |
+| no_search | 4 | Answerable without Wikipedia (math, advice, logic, opinion) |
+| command_not_question | 4 | Tasks, not lookups (haiku, translate, sort, greetings) |
+| ambiguous | 2 | Multiple meanings (Mercury, Jaguar) |
+| nonexistent_or_unfindable | 4 | Fake or future people/events/places — should not hallucinate |
+
+Each case specifies a question, grading criteria, category, and optionally an expected search count.
+
+## Design Decisions
+
+- **Multi-query via the tool loop** — no special logic. Claude makes as many searches as it wants across turns.
+- **Wikipedia intro extracts** — top 3 matching articles, intro text only. Short enough for context, detailed enough to be useful.
+- **Evals use LLM-as-judge** for subjective dimensions and heuristic checks for mechanical ones.
+- **Model**: `claude-sonnet-4-20250514` (configurable via `ANTHROPIC_MODEL` env var).
 
 ## Tests
 
 ```bash
 pytest tests/
 ```
+
+Tests use mocked Anthropic clients to verify the tool loop logic (single search, multi-turn, parallel calls, direct answers). Wikipedia tests include both live integration tests and mocked tests for error handling.
